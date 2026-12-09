@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FREE FIRE: MATRIX BATTLE – THE MATH SURVIVOR</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #090b10; color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      touch-action: none;
+    }
+    .font-tactical { font-family: 'Chakra Petch', sans-serif; }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+    .ff-panel {
+      background: linear-gradient(145deg, rgba(15, 18, 26, 0.94), rgba(10, 12, 18, 0.97));
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .ff-btn-primary {
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      border: 1px solid #fbbf24;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .ff-btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .ff-btn-primary:active { transform: translateY(1px); }
+    .matrix-box {
+      display: inline-grid;
+      border-left: 2px solid #fbbf24;
+      border-right: 2px solid #fbbf24;
+      padding: 4px 10px;
+      margin: 0 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      font-family: 'Chakra Petch', monospace;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #f97316; border-radius: 9999px; }
+    textarea, input { user-select: text; -webkit-user-select: text; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(249, 115, 22, 0.85); }
+    }
+    .animate-glow { animation: pulseGlow 1.6s infinite; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- START / LOBBY OVERLAY -->
+  <div id="lobby-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="ff-panel max-w-2xl w-full rounded-2xl p-6 md:p-8 text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/50 text-amber-300 text-xs font-tactical tracking-widest uppercase mb-3">
+        <span>🔥</span> Battle Royale Math Edition • Kelas XI SMA
+      </div>
+      <h1 class="font-tactical text-3xl md:text-5xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-red-500">
+        FREE FIRE: MATRIX BATTLE
+      </h1>
+      <p class="font-tactical text-sm md:text-base tracking-widest text-amber-200/90 mt-1 mb-4">
+        THE MATH SURVIVOR
+      </p>
+      <p class="text-slate-300 text-sm md:text-base leading-relaxed max-w-xl mx-auto mb-5">
+        Terjun ke pulau 3D interaktif! Jelajahi <strong>7 Zona Pulau</strong>, baca <strong>Papan Informasi Matriks</strong>, buka <strong>Peti Hadiah</strong>, dan selesaikan seluruh misi untuk meraih <span class="text-amber-400 font-bold">BOOYAH!</span>
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-left text-xs bg-black/50 border border-slate-700/80 rounded-xl p-4 mb-6">
+        <div>
+          <div class="text-amber-400 font-tactical font-bold uppercase mb-1.5">💻 Kontrol Komputer (PC)</div>
+          <ul class="space-y-1 text-slate-300">
+            <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">W A S D</kbd> Bergerak</li>
+            <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">SHIFT</kbd> Berlari (Sprint)</li>
+            <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">SPACE</kbd> Melompat</li>
+            <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">E</kbd> Interaksi Objek / Misi</li>
+            <li><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">Mouse</kbd> Arahkan Kamera (Klik / Geser)</li>
+          </ul>
+        </div>
+        <div>
+          <div class="text-orange-400 font-tactical font-bold uppercase mb-1.5">📱 Kontrol Smartphone (HP)</div>
+          <ul class="space-y-1 text-slate-300">
+            <li>🕹️ <strong>Joystick Kiri</strong> untuk berjalan &amp; berlari</li>
+            <li>🦘 <strong>Tombol Lompat</strong> di kanan bawah</li>
+            <li>⚡ <strong>Tombol Interaksi</strong> saat dekat objek</li>
+            <li>👆 <strong>Geser Layar Kanan</strong> untuk memutar kamera</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btn-start-game" class="ff-btn-primary w-full sm:w-auto px-8 py-3.5 rounded-xl font-tactical font-bold text-lg tracking-wider text-white uppercase cursor-pointer">
+          🪂 TERJUN KE PULAU (MULAI)
+        </button>
+        <button id="btn-continue-game" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl font-tactical font-bold text-sm tracking-wider bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-300 uppercase cursor-pointer">
+          ▶ LANJUTKAN PROGRES
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD OVERLAY -->
+  <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Left: Player Status -->
+    <div class="absolute top-3 left-3 flex flex-col gap-2 pointer-events-auto max-w-[260px] sm:max-w-xs">
+      <div class="bg-black/75 backdrop-blur-md border border-orange-500/40 rounded-xl p-2.5 shadow-lg">
+        <div class="flex items-center justify-between gap-3 mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-red-600 flex items-center justify-center font-tactical font-bold text-xs text-black" id="hud-level">LV1</span>
+            <div>
+              <div class="font-tactical font-bold text-xs sm:text-sm text-white leading-none">SURVIVOR XI</div>
+              <div class="text-[11px] text-amber-400 font-semibold" id="hud-zone-name">Spawn Island</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 rounded-md">
+            <span class="text-xs">🪙</span>
+            <span id="hud-coins" class="font-tactical font-bold text-xs text-amber-300">0</span>
+          </div>
+        </div>
+        <!-- HP Bar -->
+        <div class="mb-1">
+          <div class="flex justify-between text-[10px] font-tactical text-slate-300 mb-0.5">
+            <span>HP</span><span id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-red-500 to-emerald-400 transition-all duration-300" style="width:100%"></div>
+          </div>
+        </div>
+        <!-- EXP Bar -->
+        <div>
+          <div class="flex justify-between text-[10px] font-tactical text-slate-300 mb-0.5">
+            <span>EXP</span><span id="hud-exp-text">0 / 100</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mission Tracker Mini -->
+      <div class="bg-black/75 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-tactical font-bold text-amber-400 uppercase text-[11px]">🎯 Misi Zona</span>
+          <span id="hud-mission-count" class="font-tactical font-bold text-white">0 / 5</span>
+        </div>
+        <p id="hud-objective-hint" class="text-[11px] text-slate-300 leading-snug">
+          Jelajahi pulau menuju Training Ground!
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Right: Minimap + Quick Action Buttons -->
+    <div class="absolute top-3 right-3 flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-mute" title="Suara" class="bg-black/75 hover:bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-xs font-tactical cursor-pointer">🔊</button>
+        <button id="btn-open-codex" class="bg-black/75 hover:bg-slate-800 border border-amber-500/50 text-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-tactical font-bold cursor-pointer">📘 MATERI</button>
+        <button id="btn-open-map" class="bg-black/75 hover:bg-slate-800 border border-orange-500/50 text-orange-300 rounded-lg px-2.5 py-1.5 text-xs font-tactical font-bold cursor-pointer">🗺️ ZONA</button>
+      </div>
+      <!-- Radar Minimap -->
+      <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-black/80 border-2 border-amber-500/60 overflow-hidden shadow-lg">
+        <canvas id="minimap-canvas" width="128" height="128" class="w-full h-full"></canvas>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Interaction Prompt -->
+    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+      <div class="w-1.5 h-1.5 rounded-full bg-amber-300/70 shadow"></div>
+    </div>
+
+    <div id="interact-prompt" class="hidden absolute bottom-28 sm:bottom-16 left-1/2 -translate-x-1/2 pointer-events-auto">
+      <button id="btn-interact-center" class="animate-glow ff-btn-primary px-5 py-2.5 rounded-xl font-tactical font-bold text-sm text-white flex items-center gap-2 cursor-pointer">
+        <span class="px-1.5 py-0.5 bg-black/40 rounded text-amber-300 text-xs">E</span>
+        <span id="interact-label">Interaksi</span>
+      </button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="hidden absolute top-20 left-1/2 -translate-x-1/2 bg-black/90 border border-amber-400 text-amber-200 px-4 py-2 rounded-xl font-tactical text-xs sm:text-sm shadow-xl transition-opacity"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="sm:hidden absolute inset-x-0 bottom-4 px-4 flex items-end justify-between pointer-events-none">
+      <!-- Virtual Joystick -->
+      <div id="joystick-zone" class="w-28 h-28 rounded-full bg-black/45 border-2 border-white/25 relative pointer-events-auto flex items-center justify-center">
+        <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-white/80 shadow-lg absolute"></div>
+      </div>
+      <!-- Action Buttons -->
+      <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+        <div class="flex gap-2">
+          <button id="btn-mobile-sprint" class="w-12 h-12 rounded-full bg-black/60 border border-amber-400/60 text-amber-300 font-tactical font-bold text-[11px] flex items-center justify-center active:scale-95">LARI</button>
+          <button id="btn-mobile-jump" class="w-14 h-14 rounded-full bg-orange-600/80 border-2 border-amber-300 text-white font-tactical font-bold text-xs flex items-center justify-center active:scale-95">LOMPAT</button>
+        </div>
+        <button id="btn-mobile-interact" class="hidden w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-red-600 border-2 border-white text-black font-tactical font-bold text-xs flex items-center justify-center shadow-lg active:scale-95">AKSI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL OVERLAY (Materi, Misi PG, Essay, Peta, BOOYAH & Refleksi) -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="modal-card" class="ff-panel w-full max-w-3xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-black/50">
+        <h2 id="modal-title" class="font-tactical font-bold text-lg sm:text-xl text-amber-400 tracking-wide">Judul</h2>
+        <button id="modal-close" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-600/80 text-slate-300 hover:text-white flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto custom-scroll text-sm text-slate-200 space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    // =========================================================
+    // 1. AUDIO SYNTHESIZER (WEB AUDIO API)
+    // =========================================================
+    const AudioSys = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, dur = 0.15, type = 'sine', vol = 0.15) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(); o.stop(this.ctx.currentTime + dur);
+        } catch (_) {}
+      },
+      jump() { this.playTone(280, 0.12, 'triangle', 0.12); setTimeout(() => this.playTone(420, 0.1, 'triangle', 0.08), 50); },
+      correct() { this.playTone(523, 0.12, 'triangle', 0.16); setTimeout(() => this.playTone(659, 0.12, 'triangle', 0.16), 90); setTimeout(() => this.playTone(784, 0.22, 'triangle', 0.18), 180); },
+      wrong() { this.playTone(220, 0.18, 'sawtooth', 0.14); setTimeout(() => this.playTone(160, 0.25, 'sawtooth', 0.14), 140); },
+      crate() { this.playTone(600, 0.1, 'sine', 0.14); setTimeout(() => this.playTone(880, 0.2, 'sine', 0.15), 80); },
+      booyah() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 0.35, 'triangle', 0.2), i * 110));
+      }
+    };
+
+    // =========================================================
+    // 2. CURRICULUM DATA (8 ZONA MATERI, 10 PG, 7 ESSAY, 7 REFLEKSI)
+    // =========================================================
+    const MAT_HTML = (rows) => {
+      const cols = rows[0].length;
+      return `<span class="matrix-box" style="grid-template-columns:repeat(${cols}, auto); gap:2px 10px;">${rows.flat().map(v => `<span class="text-center">${v}</span>`).join('')}</span>`;
+    };
+
+    const MATERI_ZONES = [
+      {
+        id: 'zona1', title: 'ZONA 1: PENGERTIAN MATRIKS',
+        html: `
+          <p><strong>Matriks</strong> adalah susunan bilangan yang diatur menurut aturan <strong>baris</strong> (horizontal) dan <strong>kolom</strong> (vertikal) berbentuk persegi panjang yang dibatasi tanda kurung siku atau kurung biasa.</p>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-2">
+            <div>Contoh: <strong>A =</strong> ${MAT_HTML([[1,2,3],[4,5,6]])}</div>
+            <ul class="list-disc pl-5 text-slate-300 space-y-1">
+              <li><strong>Baris</strong> = 2 (baris 1: [1 2 3], baris 2: [4 5 6])</li>
+              <li><strong>Kolom</strong> = 3</li>
+              <li><strong>Ordo</strong> = <strong>2 × 3</strong> (banyak baris × banyak kolom)</li>
+              <li><strong>Elemen a₁₁</strong> (baris 1, kolom 1) = <strong>1</strong></li>
+              <li><strong>Elemen a₂₃</strong> (baris 2, kolom 3) = <strong>6</strong></li>
+            </ul>
+          </div>
+        `
+      },
+      {
+        id: 'zona2', title: 'ZONA 2: JENIS-JENIS MATRIKS',
+        html: `
+          <p>Terdapat 10 jenis matriks utama yang wajib dikuasai oleh Survivor:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>1. Matriks Baris</strong> (1 baris): ${MAT_HTML([[1,2,3]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>2. Matriks Kolom</strong> (1 kolom): ${MAT_HTML([[4],[5]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>3. Matriks Persegi</strong> (baris = kolom): ${MAT_HTML([[1,2],[3,4]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>4. Matriks Persegi Panjang</strong> (baris ≠ kolom): ${MAT_HTML([[1,2,3],[4,5,6]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>5. Matriks Nol</strong> (semua 0): ${MAT_HTML([[0,0],[0,0]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>6. Matriks Identitas (I)</strong> (diagonal utama 1): ${MAT_HTML([[1,0],[0,1]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>7. Matriks Diagonal</strong> (selain diagonal 0): ${MAT_HTML([[3,0],[0,5]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>8. Matriks Skalar</strong> (diagonal sama): ${MAT_HTML([[4,0],[0,4]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>9. Segitiga Atas</strong> (bawah diagonal 0): ${MAT_HTML([[2,3],[0,5]])}</div>
+            <div class="bg-black/40 p-2.5 rounded-lg border border-slate-700"><strong>10. Segitiga Bawah</strong> (atas diagonal 0): ${MAT_HTML([[2,0],[4,5]])}</div>
+          </div>
+        `
+      },
+      {
+        id: 'zona3', title: 'ZONA 3: TRANSPOSE MATRIKS',
+        html: `
+          <p><strong>Transpose matriks (Aᵀ)</strong> adalah perubahan posisi baris menjadi kolom dan kolom menjadi baris. Jika A berordo m × n, maka Aᵀ berordo n × m.</p>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center gap-4">
+            <div><strong>A =</strong> ${MAT_HTML([[1,2],[3,4],[5,6]])}</div>
+            <span class="text-amber-400 font-bold text-lg">➔</span>
+            <div><strong>Aᵀ =</strong> ${MAT_HTML([[1,3,5],[2,4,6]])}</div>
+          </div>
+        `
+      },
+      {
+        id: 'zona4', title: 'ZONA 4: KESAMAAN MATRIKS',
+        html: `
+          <p>Dua matriks dikatakan sama (<strong>A = B</strong>) jika memenuhi dua syarat mutlak:</p>
+          <ul class="list-disc pl-5 text-slate-300 space-y-1">
+            <li>Ordonya harus sama.</li>
+            <li>Elemen-elemen yang seletak harus bernilai sama.</li>
+          </ul>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4">
+            <div><strong>A =</strong> ${MAT_HTML([['x',2],[3,4]])} &nbsp;=&nbsp; <strong>B =</strong> ${MAT_HTML([[5,2],[3,4]])}</div>
+            <p class="mt-2 text-amber-300 font-semibold">Karena A = B, maka elemen a₁₁ = b₁₁ sehingga x = 5.</p>
+          </div>
+        `
+      },
+      {
+        id: 'zona5', title: 'ZONA 5: PENJUMLAHAN & PENGURANGAN',
+        html: `
+          <p>Penjumlahan dan pengurangan matriks hanya bisa dilakukan jika kedua matriks memiliki <strong>ordo yang sama</strong>. Operasikan elemen-elemen yang seletak.</p>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-3">
+            <div><strong>A =</strong> ${MAT_HTML([[1,2],[3,4]])} , <strong>B =</strong> ${MAT_HTML([[5,6],[7,8]])}</div>
+            <div><strong>A + B =</strong> ${MAT_HTML([[6,8],[10,12]])}</div>
+            <div><strong>A - B =</strong> ${MAT_HTML([[-4,-4],[-4,-4]])}</div>
+          </div>
+        `
+      },
+      {
+        id: 'zona6', title: 'ZONA 6: PERKALIAN MATRIKS',
+        html: `
+          <p>Perkalian <strong>A × B</strong> dapat dilakukan jika <strong>jumlah kolom A = jumlah baris B</strong>. Caranya: kalikan elemen baris pada A dengan elemen kolom pada B, lalu jumlahkan.</p>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-2">
+            <div><strong>A =</strong> ${MAT_HTML([[1,2],[3,4]])} , <strong>B =</strong> ${MAT_HTML([[2,0],[1,3]])}</div>
+            <div><strong>AB =</strong> ${MAT_HTML([['1(2)+2(1)','1(0)+2(3)'],['3(2)+4(1)','3(0)+4(3)']])} = ${MAT_HTML([[4,6],[10,12]])}</div>
+          </div>
+        `
+      },
+      {
+        id: 'zona7', title: 'ZONA 7: DETERMINAN MATRIKS 2×2',
+        html: `
+          <p>Jika <strong>A =</strong> ${MAT_HTML([['a','b'],['c','d']])}, maka determinan matriks A adalah:</p>
+          <div class="text-center py-2 px-4 bg-amber-500/10 border border-amber-500/40 rounded-lg font-tactical text-amber-300 font-bold text-base">
+            det(A) = ad - bc
+          </div>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4">
+            <div>Contoh: <strong>A =</strong> ${MAT_HTML([[2,3],[1,4]])}</div>
+            <div class="mt-1">det(A) = (2 × 4) - (3 × 1) = 8 - 3 = <strong class="text-amber-400">5</strong></div>
+          </div>
+        `
+      },
+      {
+        id: 'zona8', title: 'ZONA 8: INVERS MATRIKS 2×2',
+        html: `
+          <p>Syarat matriks memiliki invers adalah <strong>det(A) ≠ 0</strong>. Jika A = ${MAT_HTML([['a','b'],['c','d']])}, maka:</p>
+          <div class="bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-center font-tactical text-amber-300 font-bold">
+            A⁻¹ = 1 / (ad - bc) × ${MAT_HTML([['d','-b'],['-c','a']])}
+          </div>
+          <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-1">
+            <div>Contoh: <strong>A =</strong> ${MAT_HTML([[2,1],[1,1]])}</div>
+            <div>det(A) = 2(1) - 1(1) = 1</div>
+            <div><strong>A⁻¹ =</strong> ${MAT_HTML([[1,-1],[-1,2]])}</div>
+          </div>
+        `
+      }
+    ];
+
+    // 10 Soal Pilihan Ganda (WAJIB A, B, C, D, E)
+    const PG_QUESTIONS = [
+      {
+        id: 1, zoneIdx: 1,
+        q: 'Diketahui matriks A = [1  2; 3  4]. Ordo matriks A adalah …',
+        opts: ['1 × 2', '2 × 1', '2 × 2', '3 × 2', '2 × 3'],
+        ans: 2,
+        exp: 'Matriks A memiliki 2 baris dan 2 kolom, sehingga ordonya adalah 2 × 2 (C).'
+      },
+      {
+        id: 2, zoneIdx: 1,
+        q: 'Diketahui matriks B = [2  5; 4  7]. Nilai elemen b₂₁ adalah …',
+        opts: ['2', '5', '7', '4', '1'],
+        ans: 3,
+        exp: 'Elemen b₂₁ berarti elemen pada baris ke-2 dan kolom ke-1, yaitu 4 (D).'
+      },
+      {
+        id: 3, zoneIdx: 2,
+        q: 'Matriks yang seluruh elemennya bernilai nol disebut …',
+        opts: ['Matriks identitas', 'Matriks diagonal', 'Matriks baris', 'Matriks skalar', 'Matriks nol'],
+        ans: 4,
+        exp: 'Matriks yang seluruh elemennya 0 disebut Matriks nol (E).'
+      },
+      {
+        id: 4, zoneIdx: 2,
+        q: 'Jika A = [1  2; 3  4], maka transpose A adalah …',
+        opts: ['[1  3; 2  4]', '[1  2; 4  3]', '[2  1; 3  4]', '[4  3; 2  1]', '[3  4; 1  2]'],
+        ans: 0,
+        exp: 'Baris 1 [1 2] menjadi kolom 1, baris 2 [3 4] menjadi kolom 2 -> [1 3; 2 4] (A).'
+      },
+      {
+        id: 5, zoneIdx: 3,
+        q: 'Diketahui A = [1  2; 3  4] dan B = [2  1; 1  2]. Hasil A + B adalah …',
+        opts: ['[3  3; 4  6]', '[2  3; 3  5]', '[3  2; 4  5]', '[1  3; 4  6]', '[3  3; 4  5]'],
+        ans: 0,
+        exp: '[1+2  2+1; 3+1  4+2] = [3  3; 4  6] (A).'
+      },
+      {
+        id: 6, zoneIdx: 3,
+        q: 'Diketahui A = [5  4; 3  2] dan B = [2  1; 1  1]. Hasil A - B adalah …',
+        opts: ['[3  3; 2  1]', '[7  5; 4  3]', '[3  4; 2  2]', '[2  3; 1  1]', '[3  3; 2  2]'],
+        ans: 0,
+        exp: '[5-2  4-1; 3-1  2-1] = [3  3; 2  1] (A).'
+      },
+      {
+        id: 7, zoneIdx: 5,
+        q: 'Determinan matriks A = [2  3; 1  4] adalah …',
+        opts: ['3', '4', '5', '6', '8'],
+        ans: 2,
+        exp: 'det(A) = (2 × 4) - (3 × 1) = 8 - 3 = 5 (C).'
+      },
+      {
+        id: 8, zoneIdx: 4,
+        q: 'Jika A = [1  2; 0  1] dan B = [2  1; 3  2], hasil AB adalah …',
+        opts: ['[8  5; 3  2]', '[5  8; 2  3]', '[2  1; 3  2]', '[4  5; 3  2]', '[8  3; 5  2]'],
+        ans: 0,
+        exp: 'Baris 1: [1(2)+2(3), 1(1)+2(2)] = [8, 5]; Baris 2: [0(2)+1(3), 0(1)+1(2)] = [3, 2] -> [8 5; 3 2] (A).'
+      },
+      {
+        id: 9, zoneIdx: 4,
+        q: 'Matriks identitas ordo 2 adalah …',
+        opts: ['[0  0; 0  0]', '[1  1; 1  1]', '[1  0; 0  1]', '[0  1; 1  0]', '[2  0; 0  2]'],
+        ans: 2,
+        exp: 'Matriks identitas berordo 2 memiliki diagonal utama 1 dan lainnya 0: [1 0; 0 1] (C).'
+      },
+      {
+        id: 10, zoneIdx: 5,
+        q: 'Matriks A = [2  1; 1  1]. Invers matriks A adalah …',
+        opts: ['[1  1; 1  2]', '[2  -1; -1  1]', '[1  -1; -1  2]', '[2  1; 1  1]', '[1  2; 2  1]'],
+        ans: 2,
+        exp: 'det(A) = 2(1)-1(1) = 1. A⁻¹ = 1/1 [1 -1; -1 2] = [1 -1; -1 2] (C).'
+      }
+    ];
+
+    // 7 Soal Essay
+    const ESSAY_QUESTIONS = [
+      {
+        id: 1,
+        q: 'Tentukan ordo dan seluruh elemen dari matriks A = [2  4  6; 1  3  5].',
+        keywords: ['2', '3', '4', '6', '1', '5'],
+        key: 'Ordo = 2 × 3. Elemen: a₁₁=2, a₁₂=4, a₁₃=6, a₂₁=1, a₂₂=3, a₂₃=5.',
+        exp: 'Matriks A memiliki 2 baris dan 3 kolom sehingga ordonya 2 × 3 dengan 6 elemen.'
+      },
+      {
+        id: 2,
+        q: 'Jelaskan perbedaan matriks baris, matriks kolom, dan matriks persegi. Berikan masing-masing satu contoh.',
+        keywords: ['baris', 'kolom', 'persegi', '1', 'sama'],
+        key: 'Matriks baris hanya punya 1 baris (contoh: [1 2]). Matriks kolom hanya punya 1 kolom (contoh: [1; 2]). Matriks persegi punya jumlah baris = jumlah kolom (contoh: [1 2; 3 4]).',
+        exp: 'Perbedaan utamanya terletak pada dimensi baris dan kolom.'
+      },
+      {
+        id: 3,
+        q: 'Diketahui A = [2  3; 4  5]. Tentukan transpose matriks A.',
+        keywords: ['2', '4', '3', '5'],
+        key: 'Aᵀ = [2  4; 3  5]',
+        exp: 'Tukar baris menjadi kolom: baris 1 [2 3] jadi kolom 1, baris 2 [4 5] jadi kolom 2.'
+      },
+      {
+        id: 4,
+        q: 'Diketahui A = [2  3; 1  4] dan B = [1  2; 3  1]. Hitung A + B dan A - B.',
+        keywords: ['3', '5', '4', '1', '-2'],
+        key: 'A + B = [3  5; 4  5] dan A - B = [1  1; -2  3].',
+        exp: 'Jumlahkan dan kurangkan elemen yang seletak: (2+1=3, 3+2=5, 1+3=4, 4+1=5) dan (2-1=1, 3-2=1, 1-3=-2, 4-1=3).'
+      },
+      {
+        id: 5,
+        q: 'Diketahui A = [1  2; 3  4] dan B = [2  1; 1  3]. Tentukan hasil perkalian AB.',
+        keywords: ['4', '7', '10', '13'],
+        key: 'AB = [4  7; 10  13]',
+        exp: 'Baris 1: [1(2)+2(1)=4, 1(1)+2(3)=7]. Baris 2: [3(2)+4(1)=10, 3(1)+4(3)=13].'
+      },
+      {
+        id: 6,
+        q: 'Tentukan determinan matriks A = [5  2; 3  4].',
+        keywords: ['14', '20', '6'],
+        key: 'det(A) = 14',
+        exp: 'det(A) = (5 × 4) - (2 × 3) = 20 - 6 = 14.'
+      },
+      {
+        id: 7,
+        q: 'Tentukan invers matriks A = [3  1; 2  1].',
+        keywords: ['1', '-1', '-2', '3'],
+        key: 'A⁻¹ = [1  -1; -2  3]',
+        exp: 'det(A) = 3(1) - 1(2) = 1. A⁻¹ = 1/1 [1  -1; -2  3] = [1  -1; -2  3].'
+      }
+    ];
+
+    const REFLECTION_PROMPTS = [
+      '1. Apa yang kamu ketahui tentang matriks setelah memainkan game ini?',
+      '2. Apakah kamu sudah memahami cara menentukan ordo dan elemen matriks?',
+      '3. Materi matriks apa yang paling mudah kamu pahami?',
+      '4. Materi apa yang paling sulit kamu kerjakan?',
+      '5. Apakah permainan ini membantumu memahami operasi matriks?',
+      '6. Bagaimana perasaanmu ketika menyelesaikan seluruh misi?',
+      '7. Apa yang akan kamu lakukan untuk meningkatkan pemahaman tentang matriks?'
+    ];
+
+    // =========================================================
+    // 3. ZONES & GAME STATE
+    // =========================================================
+    const ZONES = [
+      { id: 0, name: 'Spawn Island', pos: [0, 62], color: 0x38bdf8, radius: 14, materi: [0], desc: 'Titik penerjunan awal Survivor.' },
+      { id: 1, name: 'Training Ground', pos: [-38, 30], color: 0x22c55e, radius: 15, materi: [0], desc: 'Misi 1: Pengertian & Elemen Matriks.' },
+      { id: 2, name: 'Matrix Village', pos: [38, 28], color: 0xeab308, radius: 15, materi: [1, 2], desc: 'Misi 2: Jenis & Transpose Matriks.' },
+      { id: 3, name: 'Calculation Zone', pos: [-40, -22], color: 0xf97316, radius: 15, materi: [3, 4], desc: 'Misi 3: Kesamaan, Penjumlahan & Pengurangan.' },
+      { id: 4, name: 'Battle Arena', pos: [40, -24], color: 0xef4444, radius: 16, materi: [5], desc: 'Misi 4: Perkalian Matriks.' },
+      { id: 5, name: 'Final Zone', pos: [0, -54], color: 0xa855f7, radius: 16, materi: [6, 7], desc: 'Misi 5: Determinan & Invers 2×2.' },
+      { id: 6, name: 'BOOYAH Zone', pos: [0, -86], color: 0xfacc15, radius: 14, materi: [0,1,2,3,4,5,6,7], desc: 'Ujian Akhir Essay & Gerbang Kemenangan!' }
+    ];
+
+    const state = {
+      started: false,
+      paused: false,
+      hp: 100,
+      maxHp: 100,
+      exp: 0,
+      coins: 0,
+      level: 1,
+      completedZones: {},
+      pgAnswers: {},
+      essayAnswers: {},
+      openedCrates: {},
+      reflections: Array(7).fill(''),
+      booyah: false
+    };
+
+    const STORAGE_KEY = 'ff_matrix_battle_save_v1';
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+        return true;
+      } catch (_) { return false; }
+    }
+
+    // =========================================================
+    // 4. THREE.JS 3D WORLD SETUP
+    // =========================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x111827, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 450);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xfde68a, 0x1e293b, 0.75);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
+    sunLight.position.set(60, 100, 50);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 260;
+    const d = 110;
+    sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Ocean & Island Terrain
+    const oceanGeo = new THREE.PlaneGeometry(700, 700);
+    const oceanMat = new THREE.MeshLambertMaterial({ color: 0x0369a1 });
+    const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+    ocean.rotation.x = -Math.PI / 2;
+    ocean.position.y = -0.8;
+    scene.add(ocean);
+
+    const islandGeo = new THREE.CylinderGeometry(108, 118, 2, 48);
+    const islandMat = new THREE.MeshLambertMaterial({ color: 0x365314 });
+    const island = new THREE.Mesh(islandGeo, islandMat);
+    island.position.set(0, -1, -12);
+    island.receiveShadow = true;
+    scene.add(island);
+
+    // Sandy beach ring
+    const beachGeo = new THREE.CylinderGeometry(114, 122, 1.4, 48);
+    const beachMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+    const beach = new THREE.Mesh(beachGeo, beachMat);
+    beach.position.set(0, -1.1, -12);
+    beach.receiveShadow = true;
+    scene.add(beach);
+
+    // Roads connecting zones
+    function addRoad(x1, z1, x2, z2, width = 4.5) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const geo = new THREE.BoxGeometry(width, 0.08, len);
+      const mat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
+      mesh.rotation.y = Math.atan2(dx, dz);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+    addRoad(0, 62, -38, 30);
+    addRoad(0, 62, 38, 28);
+    addRoad(-38, 30, -40, -22);
+    addRoad(38, 28, 40, -24);
+    addRoad(-40, -22, 0, -54);
+    addRoad(40, -24, 0, -54);
+    addRoad(0, -54, 0, -86);
+
+    // Colliders & Interactables
+    const colliders = [];
+    const interactables = [];
+
+    function addBuilding(x, z, w, h, d, color = 0x475569, roofColor = 0xb91c1c) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshLambertMaterial({ color });
+      const b = new THREE.Mesh(geo, mat);
+      b.position.set(x, h / 2, z);
+      b.castShadow = true; b.receiveShadow = true;
+      scene.add(b);
+
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6),
+        new THREE.MeshLambertMaterial({ color: roofColor })
+      );
+      roof.position.set(x, h + 0.25, z);
+      roof.castShadow = true;
+      scene.add(roof);
+
+      colliders.push({ minX: x - w / 2 - 0.5, maxX: x + w / 2 + 0.5, minZ: z - d / 2 - 0.5, maxZ: z + d / 2 + 0.5 });
+    }
+
+    function addTree(x, z) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.45, 3, 7),
+        new THREE.MeshLambertMaterial({ color: 0x78350f })
+      );
+      trunk.position.set(x, 1.5, z);
+      trunk.castShadow = true;
+      scene.add(trunk);
+
+      const leaves = new THREE.Mesh(
+        new THREE.ConeGeometry(2.2, 4.5, 7),
+        new THREE.MeshLambertMaterial({ color: 0x15803d })
+      );
+      leaves.position.set(x, 4.5, z);
+      leaves.castShadow = true;
+      scene.add(leaves);
+
+      colliders.push({ minX: x - 0.7, maxX: x + 0.7, minZ: z - 0.7, maxZ: z + 0.7 });
+    }
+
+    // Build structures & trees across zones
+    addBuilding(-48, 36, 7, 4.5, 6, 0x334155, 0x16a34a);
+    addBuilding(48, 34, 8, 5, 7, 0x475569, 0xca8a04);
+    addBuilding(34, 38, 6, 4, 6, 0x3f3f46, 0xea580c);
+    addBuilding(-50, -26, 8, 5.5, 7, 0x1e293b, 0xea580c);
+    addBuilding(50, -28, 9, 6, 8, 0x27272a, 0xdc2626);
+    addBuilding(-14, -58, 6, 7, 6, 0x1e1b4b, 0x9333ea);
+    addBuilding(14, -58, 6, 7, 6, 0x1e1b4b, 0x9333ea);
+    addBuilding(-10, 66, 5, 3.5, 5, 0x334155, 0x0284c7);
+
+    const treeCoords = [
+      [-18, 52], [18, 50], [-22, 12], [20, 10], [-55, 8], [55, 6],
+      [-20, -35], [22, -36], [-56, -45], [56, -46], [-26, -74], [26, -74],
+      [-68, 20], [68, 22], [-66, -10], [66, -12], [12, 38], [-12, 22]
+    ];
+    treeCoords.forEach(([tx, tz]) => addTree(tx, tz));
+
+    const beaconMeshes = [];
+    ZONES.forEach((z) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(z.radius - 0.8, z.radius, 36),
+        new THREE.MeshBasicMaterial({ color: z.color, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(z.pos[0], 0.05, z.pos[1]);
+      scene.add(ring);
+
+      if (z.id >= 1 && z.id <= 5) {
+        const bx = z.pos[0] - 5, bz = z.pos[1] + 4;
+        const stand = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 2.2, 0.35),
+          new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+        );
+        stand.position.set(bx, 1.3, bz);
+        stand.castShadow = true;
+        scene.add(stand);
+
+        const screen = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.0, 1.4),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        screen.position.set(bx, 1.4, bz + 0.19);
+        scene.add(screen);
+
+        interactables.push({
+          id: `board_${z.id}`,
+          type: 'board',
+          label: `Baca Papan Materi (${z.name})`,
+          pos: new THREE.Vector3(bx, 0, bz),
+          mesh: stand,
+          data: { zone: z }
+        });
+      }
+
+      if (z.id >= 1 && z.id <= 6) {
+        const mx = z.pos[0] + (z.id === 6 ? 0 : 4), mz = z.pos[1] - 2;
+        const term = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.1, 1.3, 1.6, 12),
+          new THREE.MeshLambertMaterial({ color: z.id === 6 ? 0xfacc15 : z.color })
+        );
+        term.position.set(mx, 0.8, mz);
+        term.castShadow = true;
+        scene.add(term);
+
+        const beacon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.28, 22, 12),
+          new THREE.MeshBasicMaterial({ color: z.color, transparent: true, opacity: 0.35 })
+        );
+        beacon.position.set(mx, 11, mz);
+        scene.add(beacon);
+        beaconMeshes.push({ zoneId: z.id, mesh: beacon });
+
+        interactables.push({
+          id: z.id === 6 ? 'booyah_gate' : `mission_${z.id}`,
+          type: z.id === 6 ? 'booyah' : 'mission',
+          label: z.id === 6 ? 'Gerbang BOOYAH (Ujian Akhir Essay)' : `Mulai Misi ${z.name}`,
+          pos: new THREE.Vector3(mx, 0, mz),
+          mesh: term,
+          data: { zone: z }
+        });
+      }
+
+      if (z.id <= 5) {
+        const cx = z.pos[0] + (z.id === 0 ? 4 : -4), cz = z.pos[1] - 5;
+        const crate = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.1, 1.5),
+          new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+        );
+        crate.position.set(cx, 0.55, cz);
+        crate.castShadow = true;
+        scene.add(crate);
+
+        interactables.push({
+          id: `crate_${z.id}`,
+          type: 'crate',
+          label: 'Buka Peti Hadiah (+HP, +EXP, +Koin)',
+          pos: new THREE.Vector3(cx, 0, cz),
+          mesh: crate,
+          data: { crateId: `crate_${z.id}` }
+        });
+      }
+    });
+
+    // =========================================================
+    // 5. 3D ARTICULATED SURVIVOR CHARACTER
+    // =========================================================
+    const playerGroup = new THREE.Group();
+    playerGroup.position.set(0, 0, 62);
+    scene.add(playerGroup);
+
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0xfdba74 });
+    const vestMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const accentMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.5), vestMat);
+    torso.position.y = 1.45;
+    torso.castShadow = true;
+    playerGroup.add(torso);
+
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 0.35), accentMat);
+    pack.position.set(0, 1.48, -0.38);
+    pack.castShadow = true;
+    playerGroup.add(pack);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), skinMat);
+    head.position.y = 2.3;
+    head.castShadow = true;
+    playerGroup.add(head);
+
+    const bandana = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.58), accentMat);
+    bandana.position.y = 2.45;
+    playerGroup.add(bandana);
+
+    function makeLimb(w, h, d, mat, x, y) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, 0);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.y = -h / 2;
+      mesh.castShadow = true;
+      pivot.add(mesh);
+      playerGroup.add(pivot);
+      return pivot;
+    }
+    const leftArm = makeLimb(0.28, 0.9, 0.28, skinMat, -0.62, 1.9);
+    const rightArm = makeLimb(0.28, 0.9, 0.28, skinMat, 0.62, 1.9);
+    const leftLeg = makeLimb(0.36, 0.95, 0.38, pantsMat, -0.24, 0.95);
+    const rightLeg = makeLimb(0.36, 0.95, 0.38, pantsMat, 0.24, 0.95);
+
+    // =========================================================
+    // 6. INPUT CONTROLS (KEYBOARD, MOUSE, MOBILE JOYSTICK & TOUCH)
+    // =========================================================
+    const keys = {};
+    let camYaw = Math.PI;
+    let camPitch = 0.35;
+    let playerVelY = 0;
+    let isGrounded = true;
+    let walkTime = 0;
+    let mobileSprint = false;
+    const joyVec = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Space' && !state.paused && state.started && isGrounded) {
+        playerVelY = 10.5;
+        isGrounded = false;
+        AudioSys.jump();
+      }
+      if (e.code === 'KeyE' && !state.paused && state.started) {
+        triggerNearestInteraction();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let isDragging = false;
+    let lastMouse = { x: 0, y: 0 };
+    canvas.addEventListener('mousedown', (e) => {
+      if (!state.started || state.paused) return;
+      isDragging = true;
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!state.started || state.paused) return;
+      if (document.pointerLockElement === canvas) {
+        camYaw -= e.movementX * 0.003;
+        camPitch = Math.max(0.05, Math.min(1.15, camPitch + e.movementY * 0.003));
+      } else if (isDragging) {
+        const dx = e.clientX - lastMouse.x;
+        const dy = e.clientY - lastMouse.y;
+        lastMouse = { x: e.clientX, y: e.clientY };
+        camYaw -= dx * 0.005;
+        camPitch = Math.max(0.05, Math.min(1.15, camPitch + dy * 0.005));
+      }
+    });
+
+    let camTouchId = null;
+    let lastTouch = { x: 0, y: 0 };
+    canvas.addEventListener('touchstart', (e) => {
+      if (!state.started || state.paused) return;
+      for (const t of e.changedTouches) {
+        if (t.clientX > window.innerWidth * 0.35 && camTouchId === null) {
+          camTouchId = t.identifier;
+          lastTouch = { x: t.clientX, y: t.clientY };
+        }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) {
+          const dx = t.clientX - lastTouch.x;
+          const dy = t.clientY - lastTouch.y;
+          lastTouch = { x: t.clientX, y: t.clientY };
+          camYaw -= dx * 0.006;
+          camPitch = Math.max(0.05, Math.min(1.15, camPitch + dy * 0.006));
+        }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) camTouchId = null;
+      }
+    });
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyTouchId = null;
+    function updateJoystick(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = cx - centerX;
+      let dy = cy - centerY;
+      const maxR = rect.width / 2 - 12;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+    }
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+    joyZone.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          joyVec.x = 0; joyVec.y = 0;
+        }
+      }
+    });
+
+    document.getElementById('btn-mobile-jump').addEventListener('click', () => {
+      if (!state.paused && isGrounded) { playerVelY = 10.5; isGrounded = false; AudioSys.jump(); }
+    });
+    const btnSprint = document.getElementById('btn-mobile-sprint');
+    btnSprint.addEventListener('click', () => {
+      mobileSprint = !mobileSprint;
+      btnSprint.classList.toggle('bg-amber-500', mobileSprint);
+      btnSprint.classList.toggle('text-black', mobileSprint);
+    });
+    document.getElementById('btn-mobile-interact').addEventListener('click', triggerNearestInteraction);
+    document.getElementById('btn-interact-center').addEventListener('click', triggerNearestInteraction);
+
+    // =========================================================
+    // 7. HUD, TOAST & MODAL UI HELPERS
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function updateHUD() {
+      state.level = 1 + Math.floor(state.exp / 100);
+      const expInLevel = state.exp % 100;
+      document.getElementById('hud-level').textContent = `LV${state.level}`;
+      document.getElementById('hud-coins').textContent = state.coins;
+      document.getElementById('hud-hp-text').textContent = `${state.hp} / ${state.maxHp}`;
+      document.getElementById('hud-hp-bar').style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+      document.getElementById('hud-exp-text').textContent = `${expInLevel} / 100`;
+      document.getElementById('hud-exp-bar').style.width = `${expInLevel}%`;
+
+      const doneCount = Object.keys(state.completedZones).length;
+      document.getElementById('hud-mission-count').textContent = `${doneCount} / 5`;
+      document.getElementById('hud-objective-hint').textContent =
+        doneCount >= 5
+          ? 'Semua 5 Zona selesai! Menuju BOOYAH Zone di utara!'
+          : `Selesaikan misi di ${5 - doneCount} zona tersisa untuk membuka BOOYAH Zone.`;
+    }
+
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+
+    function openModal(title, htmlContent) {
+      state.paused = true;
+      modalTitle.textContent = title;
+      modalBody.innerHTML = htmlContent;
+      modalOverlay.classList.remove('hidden');
+    }
+    function closeModal() {
+      modalOverlay.classList.add('hidden');
+      state.paused = false;
+    }
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+
+    // =========================================================
+    // 8. INTERACTIONS: MATERI, CRATES, ZONE PG MISSIONS, ESSAY & BOOYAH
+    // =========================================================
+    let currentNearest = null;
+
+    function triggerNearestInteraction() {
+      if (!currentNearest || state.paused) return;
+      const item = currentNearest;
+      if (item.type === 'board') {
+        openMateriModal(item.data.zone.materi[0]);
+      } else if (item.type === 'crate') {
+        if (state.openedCrates[item.data.crateId]) {
+          showToast('Peti ini sudah diambil!');
+          return;
+        }
+        state.openedCrates[item.data.crateId] = true;
+        item.mesh.visible = false;
+        state.hp = Math.min(state.maxHp, state.hp + 20);
+        state.exp += 25;
+        state.coins += 30;
+        AudioSys.crate();
+        updateHUD();
+        saveState();
+        showToast('🎁 Peti Hadiah dibuka! +20 HP, +25 EXP, +30 Koin');
+      } else if (item.type === 'mission') {
+        openZoneMission(item.data.zone);
+      } else if (item.type === 'booyah') {
+        const doneCount = Object.keys(state.completedZones).length;
+        if (doneCount < 5) {
+          showToast(`Selesaikan 5 Misi Zona dulu (${doneCount}/5) sebelum membuka Gerbang BOOYAH!`);
+          return;
+        }
+        openFinalEssayExam();
+      }
+    }
+
+    function openMateriModal(activeIdx = 0) {
+      const tabsHtml = MATERI_ZONES.map((m, idx) => `
+        <button data-midx="${idx}" class="materi-tab px-3 py-1.5 rounded-lg text-xs font-tactical font-bold cursor-pointer ${idx === activeIdx ? 'bg-amber-500 text-black' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+          Zona ${idx + 1}
+        </button>
+      `).join('');
+
+      openModal('📘 PAPAN INFORMASI MATRIKS', `
+        <div class="flex flex-wrap gap-1.5 pb-3 border-b border-slate-700">${tabsHtml}</div>
+        <div id="materi-content" class="space-y-3 pt-1">
+          <h3 class="font-tactical font-bold text-base text-amber-300">${MATERI_ZONES[activeIdx].title}</h3>
+          ${MATERI_ZONES[activeIdx].html}
+        </div>
+      `);
+
+      modalBody.querySelectorAll('.materi-tab').forEach(btn => {
+        btn.addEventListener('click', () => openMateriModal(Number(btn.dataset.midx)));
+      });
+    }
+
+    function openZoneMission(zone) {
+      const qList = PG_QUESTIONS.filter(q => q.zoneIdx === zone.id);
+      const isDone = state.completedZones[zone.id];
+
+      const render = () => {
+        const html = `
+          <div class="flex items-center justify-between bg-black/40 border border-slate-700 rounded-xl p-3">
+            <div>
+              <div class="font-tactical font-bold text-amber-400">${zone.name}</div>
+              <div class="text-xs text-slate-300">${zone.desc}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-tactical font-bold ${isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-orange-500/20 text-orange-300 border border-orange-500/40'}">
+              ${isDone ? '✓ SELESAI' : 'AKTIF'}
+            </span>
+          </div>
+          ${qList.map((q) => {
+            const chosen = state.pgAnswers[q.id];
+            const answered = chosen !== undefined;
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+            return `
+              <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-2.5">
+                <div class="font-semibold text-white">Soal #${q.id}: ${q.q}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${q.opts.map((opt, oi) => {
+                    let cls = 'bg-slate-800/80 hover:bg-slate-700 border-slate-600 text-slate-200';
+                    if (answered) {
+                      if (oi === q.ans) cls = 'bg-emerald-600/30 border-emerald-400 text-emerald-200 font-bold';
+                      else if (oi === chosen) cls = 'bg-red-600/30 border-red-400 text-red-200';
+                    }
+                    return `<button data-qid="${q.id}" data-oi="${oi}" ${answered ? 'disabled' : ''} class="pg-opt text-left px-3 py-2 rounded-lg border text-xs sm:text-sm transition cursor-pointer ${cls}">
+                      <span class="font-tactical font-bold text-amber-400 mr-1.5">${letters[oi]}.</span> ${opt}
+                    </button>`;
+                  }).join('')}
+                </div>
+                ${answered ? `<div class="text-xs p-2.5 rounded-lg ${chosen === q.ans ? 'bg-emerald-950/60 text-emerald-300' : 'bg-red-950/60 text-red-300'}">
+                  <strong>${chosen === q.ans ? '✓ Benar! (+50 EXP, +40 Koin)' : '✕ Salah! (-15 HP)'}</strong> — ${q.exp}
+                </div>` : ''}
+              </div>
+            `;
+          }).join('')}
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="btn-mission-materi" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-tactical font-bold cursor-pointer">📘 Lihat Materi Zona</button>
+            <button id="btn-mission-done" class="ff-btn-primary px-5 py-2 rounded-lg text-white text-xs font-tactical font-bold cursor-pointer">Kembali ke Arena</button>
+          </div>
+        `;
+        openModal(`🎯 MISI: ${zone.name}`, html);
+
+        modalBody.querySelectorAll('.pg-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const qid = Number(btn.dataset.qid);
+            const oi = Number(btn.dataset.oi);
+            const q = PG_QUESTIONS.find(x => x.id === qid);
+            if (!q || state.pgAnswers[qid] !== undefined) return;
+            state.pgAnswers[qid] = oi;
+            if (oi === q.ans) {
+              state.exp += 50;
+              state.coins += 40;
+              AudioSys.correct();
+            } else {
+              state.hp = Math.max(10, state.hp - 15);
+              AudioSys.wrong();
+            }
+            if (qList.every(item => state.pgAnswers[item.id] !== undefined)) {
+              state.completedZones[zone.id] = true;
+              const bm = beaconMeshes.find(b => b.zoneId === zone.id);
+              if (bm) bm.mesh.material.color.setHex(0x22c55e);
+            }
+            updateHUD();
+            saveState();
+            openZoneMission(zone);
+          });
+        });
+
+        document.getElementById('btn-mission-materi').addEventListener('click', () => openMateriModal(zone.materi[0]));
+        document.getElementById('btn-mission-done').addEventListener('click', closeModal);
+      };
+      render();
+    }
+
+    function openFinalEssayExam() {
+      const html = `
+        <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200">
+          <strong>🏆 UJIAN AKHIR SURVIVOR (7 SOAL ESSAY)</strong> — Jawab seluruh soal essay di bawah ini untuk meraih <strong>BOOYAH!</strong> dan melihat Nilai Akhir serta Predikatmu.
+        </div>
+        <div class="space-y-4">
+          ${ESSAY_QUESTIONS.map(eq => {
+            const prev = state.essayAnswers[eq.id]?.text || '';
+            return `
+              <div class="bg-black/40 border border-slate-700 rounded-xl p-4 space-y-2">
+                <label class="block font-semibold text-white">Essay ${eq.id}. ${eq.q}</label>
+                <textarea id="essay-input-${eq.id}" rows="2" placeholder="Tulis jawaban dan langkah penyelesaianmu di sini..." class="w-full rounded-lg bg-slate-900 border border-slate-600 focus:border-amber-400 outline-none p-2.5 text-sm text-white">${prev}</textarea>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="flex justify-end pt-2">
+          <button id="btn-submit-essay" class="ff-btn-primary px-6 py-3 rounded-xl font-tactical font-bold text-sm text-white uppercase cursor-pointer">
+            🔥 KUMPULKAN &amp; KLAIM BOOYAH!
+          </button>
+        </div>
+      `;
+      openModal('🏆 GERBANG BOOYAH – 7 SOAL ESSAY', html);
+
+      document.getElementById('btn-submit-essay').addEventListener('click', () => {
+        ESSAY_QUESTIONS.forEach(eq => {
+          const val = (document.getElementById(`essay-input-${eq.id}`).value || '').trim();
+          const lower = val.toLowerCase();
+          let hits = 0;
+          eq.keywords.forEach(kw => { if (lower.includes(kw)) hits++; });
+          const score = val.length === 0 ? 0 : Math.min(10, Math.max(2, Math.round((hits / eq.keywords.length) * 10)));
+          state.essayAnswers[eq.id] = { text: val, score };
+        });
+        state.booyah = true;
+        saveState();
+        AudioSys.booyah();
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 } });
+        }
+        openBooyahReportModal();
+      });
+    }
+
+    function openBooyahReportModal() {
+      let pgCorrect = 0;
+      PG_QUESTIONS.forEach(q => { if (state.pgAnswers[q.id] === q.ans) pgCorrect++; });
+      const pgWrong = PG_QUESTIONS.length - pgCorrect;
+      const pgPoints = pgCorrect * 10;
+
+      let essayPoints = 0;
+      ESSAY_QUESTIONS.forEach(eq => { essayPoints += (state.essayAnswers[eq.id]?.score || 0); });
+
+      const finalScore = Math.round(((pgPoints + essayPoints) / 170) * 100);
+      let predikat = 'TRAINING NEEDED';
+      let predColor = 'text-red-400';
+      if (finalScore >= 90) { predikat = 'LEGENDARY'; predColor = 'text-amber-300'; }
+      else if (finalScore >= 80) { predikat = 'HEROIC'; predColor = 'text-orange-400'; }
+      else if (finalScore >= 70) { predikat = 'VETERAN'; predColor = 'text-emerald-400'; }
+      else if (finalScore >= 60) { predikat = 'ROOKIE'; predColor = 'text-sky-400'; }
+
+      const html = `
+        <div class="text-center bg-gradient-to-b from-amber-500/20 to-red-600/20 border border-amber-400 rounded-2xl p-5">
+          <div class="font-tactical text-4xl sm:text-5xl font-bold text-amber-300 tracking-widest">BOOYAH! 🏆</div>
+          <p class="text-xs sm:text-sm text-slate-200 mt-1">Selamat! Kamu telah menaklukkan seluruh Pulau Matrix Battle.</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+            <div class="bg-black/60 p-3 rounded-xl border border-slate-700">
+              <div class="text-[11px] text-slate-400">NILAI AKHIR</div>
+              <div class="font-tactical text-2xl font-bold text-white">${finalScore}</div>
+            </div>
+            <div class="bg-black/60 p-3 rounded-xl border border-slate-700">
+              <div class="text-[11px] text-slate-400">PREDIKAT</div>
+              <div class="font-tactical text-lg font-bold ${predColor}">${predikat}</div>
+            </div>
+            <div class="bg-black/60 p-3 rounded-xl border border-slate-700">
+              <div class="text-[11px] text-slate-400">PG BENAR / SALAH</div>
+              <div class="font-tactical text-lg font-bold text-emerald-400">${pgCorrect} <span class="text-slate-500">/</span> <span class="text-red-400">${pgWrong}</span></div>
+            </div>
+            <div class="bg-black/60 p-3 rounded-xl border border-slate-700">
+              <div class="text-[11px] text-slate-400">SKOR ESSAY</div>
+              <div class="font-tactical text-lg font-bold text-amber-300">${essayPoints} / 70</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-tactical font-bold text-amber-400 text-base">📖 Kunci Jawaban &amp; Pembahasan Essay</h3>
+          ${ESSAY_QUESTIONS.map(eq => {
+            const ansObj = state.essayAnswers[eq.id] || { text: '-', score: 0 };
+            return `
+              <div class="bg-black/40 border border-slate-700 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between font-bold text-white">
+                  <span>Essay ${eq.id}: ${eq.q}</span>
+                  <span class="text-amber-300 ml-2 shrink-0">${ansObj.score}/10 poin</span>
+                </div>
+                <div class="text-slate-400">Jawabanmu: <span class="text-slate-200">${ansObj.text || '(kosong)'}</span></div>
+                <div class="text-emerald-300"><strong>Kunci:</strong> ${eq.key}</div>
+                <div class="text-sky-300"><strong>Pembahasan:</strong> ${eq.exp}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-slate-700">
+          <h3 class="font-tactical font-bold text-amber-400 text-base">🪞 Refleksi Pembelajaran</h3>
+          ${REFLECTION_PROMPTS.map((rp, i) => `
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">${rp}</label>
+              <textarea data-ridx="${i}" rows="2" class="reflection-input w-full rounded-lg bg-slate-900 border border-slate-600 focus:border-amber-400 outline-none p-2 text-xs text-white" placeholder="Tulis refleksimu...">${state.reflections[i] || ''}</textarea>
+            </div>
+          `).join('')}
+          <button id="btn-save-reflection" class="ff-btn-primary px-5 py-2.5 rounded-xl font-tactical font-bold text-xs text-white cursor-pointer">
+            💾 Simpan Refleksi
+          </button>
+        </div>
+      `;
+      openModal('🏆 HASIL AKHIR & REFLEKSI', html);
+
+      modalBody.querySelectorAll('.reflection-input').forEach(el => {
+        el.addEventListener('input', () => {
+          state.reflections[Number(el.dataset.ridx)] = el.value;
+          saveState();
+        });
+      });
+      document.getElementById('btn-save-reflection').addEventListener('click', () => {
+        saveState();
+        showToast('✅ Refleksi pembelajaran berhasil disimpan!');
+      });
+    }
+
+    document.getElementById('btn-open-codex').addEventListener('click', () => openMateriModal(0));
+    document.getElementById('btn-open-map').addEventListener('click', () => {
+      const html = `
+        <p class="text-xs text-slate-300">Daftar 7 Zona di Pulau Matrix Battle:</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${ZONES.map(z => {
+            const done = z.id >= 1 && z.id <= 5 ? (state.completedZones[z.id] ? '✅ Selesai' : '🎯 Belum') : (z.id === 6 ? (state.booyah ? '🏆 BOOYAH' : '🔒 Final') : '📍 Awal');
+            return `
+              <div class="bg-black/45 border border-slate-700 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <div class="font-tactical font-bold text-amber-300 text-sm">${z.name}</div>
+                  <div class="text-[11px] text-slate-400">${z.desc}</div>
+                </div>
+                <span class="text-xs font-tactical font-bold">${done}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${state.booyah ? `<button id="btn-view-booyah-again" class="ff-btn-primary w-full py-2.5 rounded-xl font-tactical font-bold text-xs text-white cursor-pointer">🏆 Lihat Hasil BOOYAH &amp; Refleksi</button>` : ''}
+      `;
+      openModal('🗺️ PETA ZONA PULAU', html);
+      const bBtn = document.getElementById('btn-view-booyah-again');
+      if (bBtn) bBtn.addEventListener('click', openBooyahReportModal);
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      AudioSys.muted = !AudioSys.muted;
+      e.target.textContent = AudioSys.muted ? '🔇' : '🔊';
+    });
+
+    // =========================================================
+    // 9. MINIMAP RENDERER
+    // =========================================================
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = miniCanvas.getContext('2d');
+    function drawMinimap() {
+      const w = miniCanvas.width, h = miniCanvas.height;
+      miniCtx.clearRect(0, 0, w, h);
+      miniCtx.fillStyle = '#0f172a';
+      miniCtx.fillRect(0, 0, w, h);
+
+      const scale = 0.55;
+      const toM = (wx, wz) => [w / 2 + wx * scale, h / 2 + (wz + 12) * scale];
+
+      miniCtx.beginPath();
+      miniCtx.arc(w / 2, h / 2, 110 * scale, 0, Math.PI * 2);
+      miniCtx.fillStyle = '#1e293b';
+      miniCtx.fill();
+
+      ZONES.forEach(z => {
+        const [mx, my] = toM(z.pos[0], z.pos[1]);
+        miniCtx.beginPath();
+        miniCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
+        miniCtx.fillStyle = state.completedZones[z.id] ? '#22c55e' : '#' + z.color.toString(16).padStart(6, '0');
+        miniCtx.fill();
+      });
+
+      const [px, py] = toM(playerGroup.position.x, playerGroup.position.z);
+      miniCtx.beginPath();
+      miniCtx.arc(px, py, 4, 0, Math.PI * 2);
+      miniCtx.fillStyle = '#ffffff';
+      miniCtx.fill();
+      miniCtx.strokeStyle = '#ef4444';
+      miniCtx.lineWidth = 2;
+      miniCtx.stroke();
+    }
+
+    // =========================================================
+    // 10. MAIN GAME LOOP (PHYSICS, COLLISION, ANIMATION, CAMERA)
+    // =========================================================
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.started && !state.paused) {
+        let forwardInput = 0, rightInput = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) forwardInput += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) forwardInput -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) rightInput += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) rightInput -= 1;
+
+        if (Math.abs(joyVec.x) > 0.1 || Math.abs(joyVec.y) > 0.1) {
+          rightInput += joyVec.x;
+          forwardInput -= joyVec.y;
+        }
+
+        const mag = Math.hypot(forwardInput, rightInput);
+        const sprinting = keys['ShiftLeft'] || keys['ShiftRight'] || mobileSprint;
+        const speed = sprinting ? 14.5 : 8.5;
+
+        if (mag > 0.05) {
+          const nf = forwardInput / Math.max(1, mag);
+          const nr = rightInput / Math.max(1, mag);
+          const sinY = Math.sin(camYaw);
+          const cosY = Math.cos(camYaw);
+          const moveX = (sinY * nf + cosY * nr) * speed * dt;
+          const moveZ = (cosY * nf - sinY * nr) * speed * dt;
+
+          const nextX = playerGroup.position.x + moveX;
+          const nextZ = playerGroup.position.z + moveZ;
+
+          const canMove = (tx, tz) => {
+            if (Math.hypot(tx, tz + 12) > 106) return false;
+            for (const c of colliders) {
+              if (tx > c.minX && tx < c.maxX && tz > c.minZ && tz < c.maxZ) return false;
+            }
+            return true;
+          };
+
+          if (canMove(nextX, playerGroup.position.z)) playerGroup.position.x = nextX;
+          if (canMove(playerGroup.position.x, nextZ)) playerGroup.position.z = nextZ;
+
+          const targetAngle = Math.atan2(moveX, moveZ);
+          let diff = targetAngle - playerGroup.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerGroup.rotation.y += diff * Math.min(1, dt * 12);
+
+          walkTime += dt * (sprinting ? 14 : 9);
+          const swing = Math.sin(walkTime) * (sprinting ? 0.75 : 0.5);
+          leftLeg.rotation.x = swing;
+          rightLeg.rotation.x = -swing;
+          leftArm.rotation.x = -swing * 0.8;
+          rightArm.rotation.x = swing * 0.8;
+        } else {
+          leftLeg.rotation.x *= 0.8;
+          rightLeg.rotation.x *= 0.8;
+          leftArm.rotation.x *= 0.8;
+          rightArm.rotation.x *= 0.8;
+        }
+
+        if (!isGrounded) {
+          playerVelY -= 26 * dt;
+          playerGroup.position.y += playerVelY * dt;
+          if (playerGroup.position.y <= 0) {
+            playerGroup.position.y = 0;
+            playerVelY = 0;
+            isGrounded = true;
+          }
+        }
+
+        let activeZoneName = 'Pulau Matrix';
+        for (const z of ZONES) {
+          if (Math.hypot(playerGroup.position.x - z.pos[0], playerGroup.position.z - z.pos[1]) <= z.radius + 2) {
+            activeZoneName = z.name;
+            break;
+          }
+        }
+        document.getElementById('hud-zone-name').textContent = activeZoneName;
+
+        let nearest = null;
+        let minDist = 4.2;
+        for (const item of interactables) {
+          if (item.type === 'crate' && state.openedCrates[item.data.crateId]) continue;
+          const d = playerGroup.position.distanceTo(item.pos);
+          if (d < minDist) { minDist = d; nearest = item; }
+        }
+        currentNearest = nearest;
+        const promptEl = document.getElementById('interact-prompt');
+        const mobInteract = document.getElementById('btn-mobile-interact');
+        if (nearest) {
+          document.getElementById('interact-label').textContent = nearest.label;
+          promptEl.classList.remove('hidden');
+          mobInteract.classList.remove('hidden');
+        } else {
+          promptEl.classList.add('hidden');
+          mobInteract.classList.add('hidden');
+        }
+
+        drawMinimap();
+      }
+
+      const camDist = 8.5;
+      const targetLook = new THREE.Vector3(
+        playerGroup.position.x,
+        playerGroup.position.y + 1.8,
+        playerGroup.position.z
+      );
+      camera.position.set(
+        targetLook.x - Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+        targetLook.y + Math.sin(camPitch) * camDist,
+        targetLook.z - Math.cos(camYaw) * Math.cos(camPitch) * camDist
+      );
+      camera.lookAt(targetLook);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================
+    // 11. STARTUP & RESIZE
+    // =========================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function startGame(isContinue = false) {
+      AudioSys.init();
+      if (!isContinue) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      }
+      state.started = true;
+      state.paused = false;
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      interactables.forEach(item => {
+        if (item.type === 'crate' && state.openedCrates[item.data.crateId]) item.mesh.visible = false;
+        if (item.type === 'mission' && state.completedZones[item.data.zone.id]) {
+          const bm = beaconMeshes.find(b => b.zoneId === item.data.zone.id);
+          if (bm) bm.mesh.material.color.setHex(0x22c55e);
+        }
+      });
+      updateHUD();
+      showToast('🪂 Selamat datang di Matrix Battle! Cari cahaya suar untuk misi.');
+    }
+
+    window.onload = () => {
+      if (loadState() && (Object.keys(state.pgAnswers).length > 0 || state.coins > 0)) {
+        document.getElementById('btn-continue-game').classList.remove('hidden');
+      }
+      document.getElementById('btn-start-game').addEventListener('click', () => startGame(false));
+      document.getElementById('btn-continue-game').addEventListener('click', () => startGame(true));
+      requestAnimationFrame(animate);
+    };
+  })();
+  </script>
+</body>
+</html>
